@@ -1,0 +1,9 @@
+# dane uzytkownika i pliki robocze (nie do repo)
+dane.json
+dane.json.tmp
+kopie/
+.okno/
+nakladka.log
+__pycache__/
+*.pyc
+narzedzia/adanos_kandydaci*.json

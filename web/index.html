@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Gothic 3 – Mapa</title>
+<style>
+:root{--bg:#15120e;--panel:#1f1a14;--panel2:#2a231a;--line:#3d3226;--text:#e8dcc4;--dim:#9c8d74;--acc:#c9a35a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+#app{display:flex;height:100%}
+#side{width:310px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#side h1{font:600 17px Georgia,serif;color:var(--acc);margin:0;padding:12px 14px 6px}
+.tabs{display:flex;gap:4px;padding:0 14px 8px}
+.tabs button{flex:1}
+.tabs button.on{background:#5a4320;border-color:var(--acc)}
+.sec{padding:8px 14px;border-top:1px solid var(--line)}
+.sec h2{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+#cats{flex:1;overflow:auto;padding:4px 8px 8px;min-height:80px}
+.grp{margin-bottom:4px}
+.gh{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:4px;cursor:pointer;font-weight:600}
+.gh:hover{background:var(--panel2)}
+.gh img{width:22px;height:22px}
+.gh .nm{flex:1}
+.gh .arr{color:var(--dim);font-size:11px;width:10px}
+.gh .tg{font-size:11px;padding:1px 6px}
+.cat{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 24px;border-radius:4px;cursor:pointer}
+.cat:hover{background:var(--panel2)}
+.cat img,.cat .ic{width:20px;height:20px;flex:none;display:grid;place-items:center;font-size:12px}
+.cat .nm{flex:1}
+.cat .cnt{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.cat.off{opacity:.38}
+.cat.done .cnt{color:#7cc576}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+button{cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:#5a4320;border-color:var(--acc)}
+button.danger:hover{border-color:#c55;color:#f99}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+label.chk{display:flex;gap:6px;align-items:center;cursor:pointer;padding:2px 0}
+#search{width:100%}
+#results{position:absolute;left:0;right:0;top:100%;background:var(--panel);border:1px solid var(--acc);border-radius:4px;max-height:50vh;overflow:auto;z-index:40;display:none}
+.li{display:flex;gap:8px;align-items:center;padding:4px 8px;cursor:pointer}
+.li:hover{background:var(--panel2)}
+.li img{width:18px;height:18px}
+.li.found .t{text-decoration:line-through;color:var(--dim)}
+.li small{color:var(--dim);margin-left:auto}
+#view{flex:1;position:relative;overflow:hidden;cursor:grab;background:#0d0b08}
+#view.drag{cursor:grabbing}
+#view.placing{cursor:crosshair}
+#img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;max-width:none}
+#markers{position:absolute;inset:0;pointer-events:none}
+.mk{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:auto;cursor:pointer;transition:transform .08s;display:grid;place-items:center}
+.mk img{width:100%;height:100%;filter:drop-shadow(0 1px 2px #000)}
+.mk .em{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:2px solid #000a;background:#e0e0e0;box-shadow:0 1px 4px #000c}
+.mk:hover{transform:scale(1.25);z-index:5}
+.mk.found{opacity:.4;filter:grayscale(.7)}
+.mk.found::after{content:"✓";position:absolute;right:-3px;bottom:-3px;background:#2e7d32;color:#fff;border-radius:50%;width:14px;height:14px;font-size:10px;display:grid;place-items:center;border:1px solid #000}
+.mk.sel{outline:2px solid #fff;outline-offset:1px;border-radius:50%}
+.small .mk{width:20px;height:20px;margin:-10px 0 0 -10px}
+.small .mk .em{width:16px;height:16px;font-size:9px}
+#player{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:15;display:none}
+#player svg{width:100%;height:100%;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 6px #ff3b30aa)}
+#player::before{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid #ff3b30;animation:ping 1.6s ease-out infinite}
+@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(1.8);opacity:0}}
+#gps{position:absolute;right:10px;top:132px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#gps button{width:34px;height:34px;padding:0;font-size:16px}
+#gps button.on{background:#7a2a20;border-color:#ff6b5a}
+#gpsInfo{position:absolute;right:52px;top:136px;background:#000b;padding:3px 8px;border-radius:4px;font-size:12px;color:var(--dim);pointer-events:none;white-space:nowrap}
+.lbl{position:absolute;transform:translate(-50%,-50%);font:600 13px Georgia,serif;color:#fff3d6;text-shadow:0 0 3px #000,0 0 6px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}
+#pop{position:absolute;z-index:20;background:var(--panel);border:1px solid var(--acc);border-radius:6px;padding:10px;width:280px;box-shadow:0 6px 24px #000c;display:none;user-select:text}
+#pop.wide{width:400px}
+#pop .shot{display:block;width:100%;border-radius:4px;margin-bottom:8px;cursor:zoom-in;border:1px solid var(--line)}
+#lightbox{position:fixed;inset:0;background:#000d;z-index:100;display:none;place-items:center;cursor:zoom-out}
+#lightbox img{max-width:95vw;max-height:95vh;border:2px solid var(--acc);border-radius:6px}
+#pop h3{margin:0 0 4px;font:600 15px Georgia,serif;color:var(--acc)}
+#pop .note{white-space:pre-wrap;margin:4px 0 8px;font-size:13px}
+#pop .meta{color:var(--dim);font-size:12px}
+#pop .field{margin-bottom:6px}
+#pop .field input,#pop .field textarea{width:100%}
+#pop textarea{height:60px;resize:vertical}
+#zoombtn{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:4px}
+#zoombtn button{width:34px;height:34px;font-size:18px;padding:0}
+#hud{position:absolute;right:10px;bottom:10px;background:#000a;padding:4px 8px;border-radius:4px;font-size:12px;color:var(--dim);pointer-events:none}
+#hint{position:absolute;left:10px;bottom:10px;background:#000a;padding:4px 8px;border-radius:4px;font-size:12px;color:var(--dim);pointer-events:none}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000d;border:1px solid var(--acc);padding:6px 14px;border-radius:4px;display:none;z-index:30}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>⚔ Gothic 3 – Mapa</h1>
+    <div class="tabs" id="tabs"></div>
+    <div class="sec">
+      <h2>Postęp (widoczne kategorie) <span id="total"></span></h2>
+      <div class="bar"><i id="totalbar" style="width:0"></i></div>
+    </div>
+    <div class="sec" style="position:relative">
+      <input id="search" placeholder="Szukaj: nazwa, NPC, potwór…" autocomplete="off">
+      <div id="results"></div>
+    </div>
+    <div class="sec" style="padding-bottom:4px">
+      <h2>Znaczniki <span class="row"><button id="allOff" style="padding:1px 6px;font-size:11px">ukryj wszystkie</button></span></h2>
+    </div>
+    <div id="cats"></div>
+    <div class="sec">
+      <div class="row" style="justify-content:space-between">
+        <label class="chk"><input type="checkbox" id="hideFound"> Ukryj znalezione</label>
+        <label class="chk"><input type="checkbox" id="smallMk"> Małe ikony</label>
+        <label class="chk"><input type="checkbox" id="sepia"> Sepia</label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="addBtn" class="pri" title="Albo prawy przycisk na pustym miejscu mapy">＋ Własny</button>
+        <button id="exportBtn">Eksport</button>
+        <button id="importBtn">Import</button>
+        <button id="resetBtn" class="danger" title="Odznacz wszystko (nowa gra)">Nowa gra</button>
+      </div>
+      <input type="file" id="fileJson" accept=".json" hidden>
+    </div>
+  </aside>
+  <main id="view">
+    <img id="img" alt="">
+    <div id="markers"></div>
+    <div id="pop"></div>
+    <div id="player"><svg viewBox="0 0 44 44"><path d="M22 4 L33 36 L22 29 L11 36 Z" fill="#ff3b30" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    <div id="gps"><button id="gpsBtn" title="Pokaż bohatera / śledź (kliknij ponownie, by wyłączyć śledzenie)">🎯</button></div>
+    <div id="gpsInfo">łączenie z grą…</div>
+    <div id="zoombtn"><button id="zin">＋</button><button id="zout">－</button><button id="zfit" title="Dopasuj" style="font-size:14px">⤢</button></div>
+    <div id="hint">LPM – szczegóły · PPM na znaczniku – znalezione · PPM na mapie – własny znacznik · kółko – zoom</div>
+    <div id="hud"></div>
+    <div id="toast"></div>
+  </main>
+</div>
+<div id="lightbox" onclick="this.style.display='none'"><img alt=""></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const view = $("#view"), img = $("#img"), layer = $("#markers"), pop = $("#pop");
+const CUSTOM = {id:"wlasne", name:"Własne znaczniki", group:"Własne", color:"#c9a35a", icon:null, emoji:"📍"};
+
+let base = null;                       // dane gry (g3data.json)
+let user = {version:2, found:{}, custom:[], settings:{}};
+let cats = {}, groups = [];
+let shown = new Set(), collapsed = new Set(), hideFound = false, small = false, sepia = false;
+let mapId = "world", W = 1, H = 1, views = {};
+let s = 0, tx = 0, ty = 0;
+let selected = null, placing = false, moving = null;
+
+/* ---------- zapis ---------- */
+let saveT = null;
+function save(){
+  views[mapId] = s > 0 ? {s,tx,ty} : views[mapId];
+  user.settings = {shown:[...shown], collapsed:[...collapsed], hideFound, small, sepia, mapId, views};
+  clearTimeout(saveT);
+  saveT = setTimeout(()=>fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(user)})
+    .catch(()=>toast("Błąd zapisu! Czy serwer działa?")), 400);
+}
+function toast(t){ const el=$("#toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",1800); }
+setInterval(()=>fetch("/api/ping").catch(()=>{}), 5000);
+
+const uid = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isFound = m => !!user.found[m.id];
+const allMarkers = () => base.markers.concat(user.custom);
+const iconHtml = c => c.icon ? `<img src="ikony/${esc(c.icon)}" alt="">` : `<span class="ic">${c.emoji || "🏷️"}</span>`;
+
+/* ---------- widok ---------- */
+function apply(){
+  img.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+  view.classList.toggle("small", small || s < 0.3);   // przy oddaleniu mniejsze ikony
+  for (const el of layer.children){
+    const m = el._m;
+    el.style.left = (tx + m.x*W*s) + "px";
+    el.style.top  = (ty + m.y*H*s) + "px";
+  }
+  placePop(); placePlayer();
+  $("#hud").textContent = Math.round(s*100) + "%";
+}
+function fit(){
+  const r = view.getBoundingClientRect();
+  if (!r.width || !r.height){ s = 0; return; }
+  s = Math.min(r.width/W, r.height/H);
+  tx = (r.width - W*s)/2; ty = (r.height - H*s)/2;
+  apply();
+}
+function zoomAt(f, cx, cy){
+  const r = view.getBoundingClientRect();
+  const min = Math.min(r.width/W, r.height/H) * 0.5;
+  const ns = Math.max(min, Math.min(3, s*f));
+  f = ns/s; tx = cx - (cx - tx)*f; ty = cy - (cy - ty)*f; s = ns;
+  apply(); saveView();
+}
+let svT=null; function saveView(){ clearTimeout(svT); svT=setTimeout(save,800); }
+const toMap = (cx, cy) => ({x:(cx - tx)/(W*s), y:(cy - ty)/(H*s)});
+const clamp = v => Math.max(0, Math.min(1, v));
+function focus(m){
+  if (m.map !== mapId) switchMap(m.map);
+  const c = cats[m.cat]; if (c && !shown.has(c.id)){ shown.add(c.id); }
+  if (hideFound && isFound(m)) { hideFound = false; $("#hideFound").checked = false; }
+  const r = view.getBoundingClientRect();
+  s = Math.max(s, 0.6);
+  tx = r.width/2 - m.x*W*s; ty = r.height/2 - m.y*H*s;
+  save(); render(); openView(m);
+}
+
+view.addEventListener("wheel", e=>{
+  e.preventDefault();
+  const r = view.getBoundingClientRect();
+  zoomAt(e.deltaY < 0 ? 1.25 : 1/1.25, e.clientX - r.left, e.clientY - r.top);
+}, {passive:false});
+
+let drag = null;
+view.addEventListener("mousedown", e=>{
+  if (e.button !== 0 || e.target.closest(".mk,#pop,#zoombtn")) return;
+  drag = {x:e.clientX, y:e.clientY, tx, ty, moved:false};
+  view.classList.add("drag");
+});
+window.addEventListener("mousemove", e=>{
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx)+Math.abs(dy) > 3) drag.moved = true;
+  tx = drag.tx + dx; ty = drag.ty + dy; apply();
+});
+window.addEventListener("mouseup", e=>{
+  if (!drag) return;
+  view.classList.remove("drag");
+  const d = drag; drag = null;
+  if (d.moved){ saveView(); return; }
+  if (e.target.closest(".mk,#pop,#zoombtn")) return;
+  const r = view.getBoundingClientRect(), p = toMap(e.clientX - r.left, e.clientY - r.top);
+  if (moving){ moving.x = clamp(p.x); moving.y = clamp(p.y); const m = moving; moving = null; view.classList.remove("placing"); save(); render(); openView(m); return; }
+  if (placing){ placing = false; view.classList.remove("placing"); openNew(p); return; }
+  closePop();
+});
+view.addEventListener("contextmenu", e=>{
+  e.preventDefault();
+  if (e.target.closest("#pop,.mk")) return;
+  const r = view.getBoundingClientRect();
+  openNew(toMap(e.clientX - r.left, e.clientY - r.top));
+});
+new ResizeObserver(()=>{ if (W > 1 && !(s > 0)) fit(); else apply(); }).observe(view);
+$("#zin").onclick = ()=>{ const r=view.getBoundingClientRect(); zoomAt(1.4, r.width/2, r.height/2); };
+$("#zout").onclick = ()=>{ const r=view.getBoundingClientRect(); zoomAt(1/1.4, r.width/2, r.height/2); };
+$("#zfit").onclick = ()=>{ fit(); saveView(); };
+
+/* ---------- mapy ---------- */
+function renderTabs(){
+  $("#tabs").innerHTML = Object.entries(base.maps).map(([id,n])=>`<button data-id="${id}" class="${id===mapId?"on":""}">${esc(n)}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b=>b.onclick = ()=>{ switchMap(b.dataset.id); save(); render(); });
+}
+function switchMap(id){
+  if (s > 0) views[mapId] = {s,tx,ty};
+  mapId = id; closePop(); renderTabs(); loadImage();
+}
+function loadImage(){
+  return new Promise(res=>{
+    img.onload = ()=>{
+      W = img.naturalWidth; H = img.naturalHeight;
+      img.style.width = W+"px"; img.style.height = H+"px";
+      const v = views[mapId];
+      if (v && v.s > 0){ s=v.s; tx=v.tx; ty=v.ty; apply(); } else fit();
+      res();
+    };
+    img.src = `mapy/${mapId}_${sepia ? "sepia" : "color"}.jpg`;
+  });
+}
+
+/* ---------- znaczniki na mapie ---------- */
+function visible(m){
+  if (m.map !== mapId) return false;
+  if (!shown.has(m.cat)) return false;
+  if (hideFound && isFound(m)) return false;
+  return true;
+}
+function render(){
+  layer.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  for (const m of allMarkers()){
+    if (!visible(m)) continue;
+    const c = cats[m.cat] || CUSTOM, el = document.createElement("div");
+    el._m = m;
+    if (m.label){ el.className = "lbl"; el.textContent = m.name; frag.appendChild(el); continue; }
+    el.className = "mk" + (isFound(m) ? " found" : "") + (selected === m ? " sel" : "");
+    el.innerHTML = c.icon ? `<img src="ikony/${esc(c.icon)}" alt="">` : `<span class="em">${c.emoji}</span>`;
+    el.title = m.name + (m.count ? " x" + m.count : "");
+    el.addEventListener("mousedown", e=>e.stopPropagation());
+    el.addEventListener("click", e=>{ e.stopPropagation(); e.ctrlKey ? toggleFound(m) : openView(m); });
+    el.addEventListener("contextmenu", e=>{ e.preventDefault(); e.stopPropagation(); toggleFound(m); });
+    frag.appendChild(el);
+  }
+  layer.appendChild(frag);
+  apply(); renderSide();
+}
+function setFound(m, v){ if (v) user.found[m.id] = 1; else delete user.found[m.id]; }
+function toggleFound(m){
+  setFound(m, !isFound(m)); save(); render();
+  toast((isFound(m) ? "✓ Znalezione: " : "Odznaczono: ") + m.name);
+  if (selected === m && pop.style.display === "block" && !pop._edit) openView(m);
+}
+
+/* ---------- okienko ---------- */
+let popAt = null;
+function placePop(){
+  if (pop.style.display !== "block" || !popAt) return;
+  const r = view.getBoundingClientRect();
+  let x = tx + popAt.x*W*s + 20, y = ty + popAt.y*H*s - 20;
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  if (x + pw > r.width - 6) x = tx + popAt.x*W*s - pw - 20;
+  pop.style.left = Math.max(6, Math.min(r.width-pw-6, x)) + "px";
+  pop.style.top = Math.max(6, Math.min(r.height-ph-6, y)) + "px";
+}
+function showPop(html, at){ pop.classList.remove("wide"); pop.innerHTML = html; pop.style.display = "block"; popAt = at; placePop(); }
+function closePop(){ pop.style.display = "none"; pop._edit = false; selected = null; popAt = null; for (const el of layer.children) el.classList.remove("sel"); }
+
+function openView(m){
+  selected = m; pop._edit = false;
+  for (const el of layer.children) el.classList.toggle("sel", el._m === m);
+  const c = cats[m.cat] || CUSTOM, own = m.cat === CUSTOM.id;
+  showPop(`
+    ${m.screen ? `<img class="shot" src="screens/${encodeURI(m.screen)}" title="Kliknij, aby powiększyć" alt="">` : ""}
+    <h3>${esc(m.name)}${m.count ? ` <span style="color:var(--text)">x${m.count}</span>` : ""}</h3>
+    <div class="meta">${esc(c.group)} › ${esc(c.name)}</div>
+    ${m.note ? `<div class="note">${esc(m.note)}</div>` : `<div style="height:6px"></div>`}
+    <label class="chk" style="margin-bottom:8px;font-size:15px"><input type="checkbox" id="pFound" ${isFound(m)?"checked":""}> Znalezione / zrobione</label>
+    <div class="row">
+      ${own ? `<button id="pEdit">Edytuj</button><button id="pMove">Przenieś</button><button id="pDel" class="danger">Usuń</button>` : ""}
+      <button id="pX" style="margin-left:auto">✕</button>
+    </div>`, m);
+  $("#pFound").onchange = e=>{ setFound(m, e.target.checked); save(); render(); };
+  $("#pX").onclick = closePop;
+  pop.classList.toggle("wide", !!m.screen);
+  const shot = pop.querySelector(".shot");
+  if (shot){
+    shot.onload = placePop;
+    shot.onclick = ()=>{ $("#lightbox img").src = shot.src; $("#lightbox").style.display = "grid"; };
+  }
+  if (own){
+    $("#pEdit").onclick = ()=>openEdit(m);
+    $("#pMove").onclick = ()=>{ moving = m; closePop(); view.classList.add("placing"); toast("Kliknij nowe miejsce na mapie"); };
+    $("#pDel").onclick = ()=>{ if (confirm("Usunąć znacznik „"+m.name+"”?")){ user.custom = user.custom.filter(x=>x!==m); setFound(m,false); closePop(); save(); render(); } };
+  }
+}
+function openNew(p){ openEdit({x:clamp(p.x), y:clamp(p.y), map:mapId, cat:CUSTOM.id, name:"", note:"", _new:true}); }
+function openEdit(m){
+  selected = m; pop._edit = true;
+  showPop(`
+    <h3>${m._new ? "Nowy własny znacznik" : "Edycja"}</h3>
+    <div class="field"><input id="eName" placeholder="Nazwa" value="${esc(m.name)}"></div>
+    <div class="field"><textarea id="eNote" placeholder="Notatka (opcjonalnie)">${esc(m.note)}</textarea></div>
+    <div class="row"><button id="eOk" class="pri">Zapisz</button><button id="eCancel">Anuluj</button></div>`, m);
+  const name = $("#eName"); name.focus();
+  const ok = ()=>{
+    m.name = name.value.trim() || "Znacznik"; m.note = $("#eNote").value.trim();
+    if (m._new){ delete m._new; m.id = uid(); user.custom.push(m); shown.add(CUSTOM.id); }
+    save(); render(); openView(m);
+  };
+  $("#eOk").onclick = ok;
+  $("#eCancel").onclick = ()=> m._new ? closePop() : openView(m);
+  name.addEventListener("keydown", e=>{ if (e.key === "Enter") ok(); });
+}
+document.addEventListener("keydown", e=>{
+  if (e.key === "Escape"){ $("#lightbox").style.display = "none"; placing = false; moving = null; view.classList.remove("placing"); closePop(); $("#results").style.display = "none"; }
+});
+$("#addBtn").onclick = ()=>{ placing = true; view.classList.add("placing"); toast("Kliknij miejsce na mapie"); };
+
+/* ---------- panel boczny ---------- */
+function renderSide(){
+  const onMap = allMarkers().filter(m => m.map === mapId && !m.label);
+  const stat = {};
+  for (const m of onMap){ const t = stat[m.cat] || (stat[m.cat] = [0,0]); t[1]++; if (isFound(m)) t[0]++; }
+  let F = 0, T = 0;
+  for (const [id,t] of Object.entries(stat)) if (shown.has(id)){ F += t[0]; T += t[1]; }
+  $("#total").textContent = `${F} / ${T}`;
+  $("#totalbar").style.width = T ? (100*F/T) + "%" : "0";
+
+  $("#cats").innerHTML = groups.map((g,gi)=>{
+    const items = g.items.filter(c => stat[c.id] || c.id === "location" && allMarkers().some(m=>m.cat==="location"&&m.map===mapId));
+    if (!items.length) return "";
+    const open = !collapsed.has(g.name), anyOn = items.some(c=>shown.has(c.id));
+    return `<div class="grp"><div class="gh" data-g="${gi}">
+        <span class="arr">${open?"▼":"▶"}</span>${g.icon ? `<img src="ikony/${esc(g.icon)}" alt="">` : "<span>📍</span>"}
+        <span class="nm">${esc(g.name)}</span>
+        <button class="tg" data-tg="${gi}">${anyOn ? "ukryj" : "pokaż"}</button></div>
+      ${open ? items.map(c=>{
+        const t = stat[c.id] || [0,0];
+        return `<div class="cat ${shown.has(c.id)?"":"off"} ${t[1] && t[0]===t[1]?"done":""}" data-id="${esc(c.id)}">
+          ${iconHtml(c)}<span class="nm">${esc(c.name)}${c.id!=="location"?`<div class="bar"><i style="width:${t[1]?100*t[0]/t[1]:0}%"></i></div>`:""}</span>
+          <span class="cnt">${c.id!=="location" ? t[0]+"/"+t[1] : ""}</span></div>`;
+      }).join("") : ""}</div>`;
+  }).join("");
+  $("#cats").querySelectorAll(".gh").forEach(el=>el.onclick = e=>{
+    const g = groups[+el.dataset.g];
+    if (e.target.dataset.tg !== undefined){
+      const anyOn = g.items.some(c=>shown.has(c.id));
+      g.items.forEach(c=> anyOn ? shown.delete(c.id) : shown.add(c.id));
+    } else collapsed.has(g.name) ? collapsed.delete(g.name) : collapsed.add(g.name);
+    save(); render();
+  });
+  $("#cats").querySelectorAll(".cat").forEach(el=>el.onclick = ()=>{
+    const id = el.dataset.id; shown.has(id) ? shown.delete(id) : shown.add(id); save(); render();
+  });
+}
+$("#hideFound").onchange = e=>{ hideFound = e.target.checked; save(); render(); };
+$("#smallMk").onchange = e=>{ small = e.target.checked; save(); render(); };
+$("#sepia").onchange = async e=>{ sepia = e.target.checked; if (s > 0) views[mapId] = {s,tx,ty}; await loadImage(); save(); };
+$("#allOff").onclick = ()=>{ shown.clear(); shown.add("location"); save(); render(); };
+$("#resetBtn").onclick = ()=>{ if (confirm("Odznaczyć WSZYSTKO jako nieznalezione? (np. nowa gra)\nWłasne znaczniki zostaną.")){ user.found = {}; save(); render(); } };
+
+/* ---------- wyszukiwarka ---------- */
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ł/g,"l");
+$("#search").oninput = e=>{
+  const q = norm(e.target.value.trim()), box = $("#results");
+  if (q.length < 2){ box.style.display = "none"; return; }
+  const res = allMarkers().filter(m => norm(m.name + " " + (m.note||"") + " " + ((cats[m.cat]||CUSTOM).name)).includes(q)).slice(0, 150);
+  box.innerHTML = res.length ? res.map((m,i)=>{
+    const c = cats[m.cat] || CUSTOM;
+    return `<div class="li ${isFound(m)?"found":""}" data-i="${i}">${iconHtml(c)}<span class="t">${esc(m.name)}</span><small>${m.map==="alshedim"?"Al Shedim":""}</small></div>`;
+  }).join("") : `<div style="padding:8px;color:var(--dim)">Nic nie znaleziono</div>`;
+  box.style.display = "block";
+  box.querySelectorAll(".li").forEach(el=>el.onclick = ()=>{ box.style.display = "none"; focus(res[+el.dataset.i]); });
+};
+$("#search").addEventListener("focus", e=>{ if (e.target.value.trim().length >= 2) e.target.oninput(e); });
+document.addEventListener("mousedown", e=>{ if (!e.target.closest("#results,#search")) $("#results").style.display = "none"; });
+
+/* ---------- pozycja bohatera (na żywo z gry) ---------- */
+// Granice map w układzie gry: oś X = wschód, oś Z = północ (sprawdzone w grze).
+const BOUNDS = {
+  world:    {x:[-242500, 157000], z:[-214000, 199000]},
+  alshedim: {x:[-62000, -22000],  z:[-178000, -138000]},
+};
+let hero = null, follow = false, gpsBusy = false;
+function heroOnMap(){
+  if (!hero) return null;
+  const b = BOUNDS[mapId];
+  const x = (hero.x - b.x[0]) / (b.x[1] - b.x[0]), y = (b.z[1] - hero.z) / (b.z[1] - b.z[0]);
+  if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+  return {x, y};
+}
+function placePlayer(){
+  const el = $("#player"), p = heroOnMap();
+  if (!p || !(s > 0)){ el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.style.left = (tx + p.x*W*s) + "px";
+  el.style.top  = (ty + p.y*H*s) + "px";
+  const ang = Math.atan2(hero.fx, hero.fz) * 180 / Math.PI;   // 0 = północ, zgodnie z zegarem
+  el.style.transform = `rotate(${ang}deg)`;
+}
+function centerOnHero(){
+  const p = heroOnMap(); if (!p) return;
+  const r = view.getBoundingClientRect();
+  tx = r.width/2 - p.x*W*s; ty = r.height/2 - p.y*H*s; apply();
+}
+async function pollHero(){
+  if (gpsBusy || document.hidden) return;
+  gpsBusy = true;
+  try{
+    const r = await fetch("/api/pozycja").then(r=>r.json());
+    const info = $("#gpsInfo");
+    if (r.ok){
+      hero = r;
+      info.textContent = follow ? "śledzę bohatera" : "bohater na mapie";
+      if (!heroOnMap() && mapId === "alshedim") info.textContent = "bohater poza Al Shedim";
+      if (follow) centerOnHero(); else placePlayer();
+    } else {
+      hero = null; placePlayer();
+      info.textContent = r.powod || "brak gry";
+    }
+  }catch{ /* serwer chwilowo niedostępny */ }
+  gpsBusy = false;
+}
+setInterval(pollHero, 400);
+$("#gpsBtn").onclick = ()=>{
+  if (!hero) return toast("Nie widzę bohatera – czy gra jest uruchomiona (i nie w menu)?");
+  if (!heroOnMap() && mapId !== "world"){ switchMap("world"); }
+  if (follow){ follow = false; }
+  else { follow = true; if (s < 0.5){ const r=view.getBoundingClientRect(); s = 0.8; } centerOnHero(); saveView(); }
+  $("#gpsBtn").classList.toggle("on", follow);
+  pollHero();
+};
+// ręczne przesunięcie mapy wyłącza śledzenie
+view.addEventListener("mousedown", e=>{ if (e.button === 0 && follow && !e.target.closest("#gps,#zoombtn,#pop")){ follow = false; $("#gpsBtn").classList.remove("on"); } });
+
+/* ---------- import / eksport ---------- */
+$("#exportBtn").onclick = ()=>{
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(user,null,1)], {type:"application/json"}));
+  a.download = "gothic3-postep-" + new Date().toISOString().slice(0,10) + ".json"; a.click();
+};
+$("#importBtn").onclick = ()=>$("#fileJson").click();
+$("#fileJson").onchange = async e=>{
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if (!d.found || !Array.isArray(d.custom)) throw 0;
+    if (!confirm(`Wczytać postęp z pliku? (${Object.keys(d.found).length} znalezionych, ${d.custom.length} własnych znaczników)\nObecny postęp zostanie zastąpiony.`)) return;
+    user.found = d.found; user.custom = d.custom; save(); render(); toast("Wczytano");
+  }catch{ alert("To nie jest poprawny plik postępu."); }
+};
+
+/* ---------- start ---------- */
+(async ()=>{
+  base = await fetch("dane/g3data.json", {cache: "no-cache"}).then(r=>r.json());
+  const gmap = {};
+  for (const c of base.categories){
+    cats[c.id] = c;
+    if (!gmap[c.group]){ gmap[c.group] = {name:c.group, items:[], icon:null}; groups.push(gmap[c.group]); }
+    gmap[c.group].items.push(c);
+  }
+  const gIcons = {"Ogólne":"ic_group_general.png","NPC":"ic_group_npc.png","Zadaniowe":"ic_group_quest.png","Skrzynie":"ic_group_treasures.png","Rośliny":"ic_group_plants.png","Surowce":"ic_group_resources.png","Potwory":"ic_group_monster.png"};
+  for (const g of groups) g.icon = gIcons[g.name] || null;
+  cats[CUSTOM.id] = CUSTOM; groups.push({name:CUSTOM.group, items:[CUSTOM], icon:null});
+
+  const d = await fetch("/api/data").then(r=>r.json()).catch(()=>null);
+  const first = !(d && d.version === 2);
+  if (!first) user = Object.assign(user, d);
+  const st = user.settings || {};
+  shown = new Set(first ? ["location","plant_0","plant_1","plant_2","plant_3","plant_4","plant_5","wlasne"] : st.shown || []);
+  collapsed = new Set(first ? ["NPC","Potwory"] : st.collapsed || []);
+  hideFound = !!st.hideFound; small = !!st.small; sepia = !!st.sepia;
+  views = st.views || {}; mapId = base.maps[st.mapId] ? st.mapId : "world";
+  $("#hideFound").checked = hideFound; $("#smallMk").checked = small; $("#sepia").checked = sepia;
+  renderTabs();
+  await loadImage();
+  render();
+})();
+</script>
+</body>
+</html>
